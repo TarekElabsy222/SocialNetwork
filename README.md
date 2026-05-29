@@ -1,8 +1,8 @@
 # 🌐 SocialNet API
 
-> A production-ready Social Network REST API built with ASP.NET Core 8 — built in phases from zero to deployment.
+> A production-ready Social Network REST API built with ASP.NET Core 9 — built in phases from zero to deployment.
 
-![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?style=for-the-badge&logo=dotnet)
+![.NET](https://img.shields.io/badge/.NET-9.0-512BD4?style=for-the-badge&logo=dotnet)
 ![C#](https://img.shields.io/badge/C%23-239120?style=for-the-badge&logo=csharp)
 ![SQL Server](https://img.shields.io/badge/SQL_Server-CC2927?style=for-the-badge&logo=microsoftsqlserver)
 ![JWT](https://img.shields.io/badge/JWT-000000?style=for-the-badge&logo=jsonwebtokens)
@@ -63,45 +63,69 @@ This is **Phase 1** — the foundation. Clean, simple, and easy to understand. N
 
 ## 🗄️ Database ERD
 
-```
-┌─────────────────────┐
-│        Users        │
-├─────────────────────┤
-│ Id (PK)             │
-│ Username (UNIQUE)   │
-│ Email (UNIQUE)      │
-│ PasswordHash        │
-│ Bio                 │
-│ ProfilePictureUrl   │
-│ CreatedAt           │
-└────────┬────────────┘
-         │
-         │ 1:N                    1:N
-    ┌────┴────────┐        ┌──────────────────┐
-    │    Posts    │        │  FriendRequests  │
-    ├─────────────┤        ├──────────────────┤
-    │ Id (PK)     │        │ Id (PK)          │
-    │ Content     │        │ SenderId (FK)    │
-    │ CreatedAt   │        │ ReceiverId (FK)  │
-    │ UpdatedAt   │        │ Status           │
-    │ UserId (FK) │        │ CreatedAt        │
-    └──┬──────┬───┘        │ RespondedAt      │
-       │      │            └──────────────────┘
-       │ 1:N  │ 1:N
-       │      │
-┌──────┴──┐ ┌─┴──────┐     ┌───────────────────┐
-│Comments │ │ Likes  │     │   Notifications   │
-├─────────┤ ├────────┤     ├───────────────────┤
-│ Id (PK) │ │Id (PK) │     │ Id (PK)           │
-│ Content │ │UserId  │     │ UserId (FK)       │
-│ UserId  │ │PostId  │     │ Message           │
-│ PostId  │ │Created │     │ Type              │
-│ Created │ └────────┘     │ IsRead            │
-└─────────┘                │ RelatedEntityId   │
-                           │ CreatedAt         │
-                           └───────────────────┘
-```
+```mermaid
+erDiagram
+  USERS {
+    int Id PK
+    string Username UK
+    string Email UK
+    string PasswordHash
+    string Bio
+    string ProfilePictureUrl
+    datetime CreatedAt
+  }
 
+  POSTS {
+    int Id PK
+    string Content
+    datetime CreatedAt
+    datetime UpdatedAt
+    int UserId FK
+  }
+
+  COMMENTS {
+    int Id PK
+    string Content
+    datetime CreatedAt
+    int UserId FK
+    int PostId FK
+  }
+
+  LIKES {
+    int Id PK
+    datetime CreatedAt
+    int UserId FK
+    int PostId FK
+  }
+
+  FRIEND_REQUESTS {
+    int Id PK
+    int Status
+    datetime CreatedAt
+    datetime RespondedAt
+    int SenderId FK
+    int ReceiverId FK
+  }
+
+  NOTIFICATIONS {
+    int Id PK
+    string Message
+    int Type
+    bool IsRead
+    datetime CreatedAt
+    int RelatedEntityId
+    int UserId FK
+  }
+
+  USERS ||--o{ POSTS : "writes"
+  USERS ||--o{ COMMENTS : "writes"
+  USERS ||--o{ LIKES : "gives"
+  USERS ||--o{ FRIEND_REQUESTS : "sends"
+  USERS ||--o{ FRIEND_REQUESTS : "receives"
+  USERS ||--o{ NOTIFICATIONS : "receives"
+  POSTS ||--o{ COMMENTS : "has"
+  POSTS ||--o{ LIKES : "has"
+```
 **Relationships:**
 - One User → Many Posts
 - One User → Many Comments
@@ -128,16 +152,42 @@ SocialNetworkApi/
 ├── Data/
 │   └── AppDbContext.cs
 ├── DTOs/
-│   └── DTOs.cs
+│   ├── AuthResponseDto.cs
+│   ├── CommentDto.cs
+│   ├── CreateCommentDto.cs
+│   ├── CreatePostDto.cs
+│   ├── FriendRequestDto.cs
+│   ├── LoginDto.cs
+│   ├── NotificationDto.cs
+│   ├── PostDto.cs
+│   ├── RegisterDto.cs
+│   ├── UpdateProfile.cs
+│   └── UserDto.cs
 ├── Helpers/
 │   ├── JwtHelper.cs
 │   └── Mapper.cs
 ├── Migrations/
 ├── Models/
-│   └── Models.cs
+│   ├── Entities/
+│   |   ├── Comment.cs
+│   |   ├── FriendRequest.cs
+│   |   ├── Like.cs
+│   |   ├── Notification.cs
+│   |   ├── Post.cs
+│   |   └── User.cs
 ├── Repositories/
-│   ├── IRepositories.cs
-│   └── Repositories.cs
+│   ├── Interfaces/
+│   |   ├── ICommentRepository.cs
+│   |   ├── IFriendRequestRepository.cs
+│   |   ├── INotificationRepository.cs
+│   |   ├── IPostRepository.cs
+│   |   └── IUserRepository.cs
+│   ├── Implementation/
+│   |   ├── CommentRepository.cs
+│   |   ├── FriendRequestRepository.cs
+│   |   ├── LikeRepository.cs
+│   |   ├── PostRepository.cs
+│   |   └── UserRepository.cs
 ├── appsettings.json
 └── Program.cs
 ```
@@ -148,9 +198,9 @@ SocialNetworkApi/
 
 | Layer | Technology |
 |-------|-----------|
-| Framework | ASP.NET Core 8 |
+| Framework | ASP.NET Core 9 |
 | Language | C# 12 |
-| ORM | Entity Framework Core 8 |
+| ORM | Entity Framework Core 9 |
 | Database | SQL Server |
 | Authentication | JWT Bearer Tokens |
 | Password Hashing | BCrypt.Net |
@@ -219,15 +269,15 @@ SocialNetworkApi/
 ## 🚀 Getting Started
 
 ### Prerequisites
-- .NET 8 SDK
+- .NET 9 SDK
 - SQL Server (LocalDB, Express, or full)
 
 ### Installation
 
 1. Clone the repo
 ```bash
-git clone https://github.com/yourusername/socialnet-api.git
-cd socialnet-api
+git clone https://github.com/TarekElabsy222/SocialNetwork/-api.git
+cd SocialNetwork-api
 ```
 
 2. Update the connection string in `appsettings.json`
@@ -250,7 +300,7 @@ dotnet ef database update
 dotnet run
 ```
 
-5. Open Swagger UI at `https://localhost:5001/swagger`
+5. Open Swagger UI at `https://localhost:(port-number)/swagger`
 
 ---
 
